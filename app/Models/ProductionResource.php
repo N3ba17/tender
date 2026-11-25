@@ -14,6 +14,8 @@ class ProductionResource extends Model
 
     public const TYPES = ['material', 'labor', 'equipment', 'production'];
 
+    public const CONSTITUENT_ROLES = ['cement', 'water', 'fine_aggregate', 'coarse_aggregate', 'admixture', 'other'];
+
     protected $fillable = [
         'production_id',
         'resource_type',
@@ -27,6 +29,7 @@ class ProductionResource extends Model
         'rate',
         'waste_pct',
         'sort_order',
+        'constituent_role',
     ];
 
     protected function casts(): array

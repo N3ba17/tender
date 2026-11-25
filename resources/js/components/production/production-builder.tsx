@@ -1,16 +1,21 @@
 import { Layers, Package, Trash2, Users, Wrench } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import {
+    CONSTITUENT_ROLES,
     COST_GROUP_LABELS,
     COST_GROUP_ORDER,
+    ROLE_LABELS,
     computeLadder,
     computeLineCost,
+    computeMaterialPcts,
     round2,
 } from '@/components/production/production-core';
 import type {
+    ConstituentRole,
     LadderPcts,
     PickerItem,
     ProductionLine,
+    ProductionType,
 } from '@/components/production/production-core';
 import { ResourcePickerDialog } from '@/components/production/resource-picker';
 import { Button } from '@/components/ui/button';
@@ -65,6 +70,7 @@ export function ProductionBuilder({
     quantity,
     onQuantityChange,
     uom,
+    type = 'product',
 }: {
     lines: BuilderLine[];
     setLines: React.Dispatch<React.SetStateAction<BuilderLine[]>>;
@@ -77,14 +83,22 @@ export function ProductionBuilder({
     quantity: string;
     onQuantityChange: (value: string) => void;
     uom: string;
+    type?: ProductionType;
 }) {
     const [picker, setPicker] = useState<
         'material' | 'labor' | 'equipment' | 'production' | null
     >(null);
 
+    const isMix = type === 'mix_design';
+
     const ladder = useMemo(
         () => computeLadder(lines, pcts, parseFloat(quantity) || 0),
         [lines, pcts, quantity],
+    );
+
+    const pctByLine = useMemo(
+        () => (isMix ? computeMaterialPcts(lines) : new Map<number, number>()),
+        [lines, isMix],
     );
 
     const quantityValue = parseFloat(quantity) || 0;
@@ -109,6 +123,7 @@ export function ProductionBuilder({
                     no_of_labor: type === 'labor' ? 1 : null,
                     rate: item.rate ?? 0,
                     waste_pct: type === 'material' ? 5 : 0,
+                    constituent_role: null,
                     line_cost_per_unit: 0,
                     latest_rate: item.rate,
                     rate_stale: false,
@@ -123,9 +138,28 @@ export function ProductionBuilder({
             | 'quantity_per_unit'
             | 'waste_pct'
             | 'utilization_factor'
-            | 'no_of_labor',
+            | 'no_of_labor'
+            | 'constituent_role',
         value: string,
     ) => {
+        if (field === 'constituent_role') {
+            setLines((prev) =>
+                prev.map((line) =>
+                    line.key === key
+                        ? {
+                              ...line,
+                              constituent_role:
+                                  value === ''
+                                      ? null
+                                      : (value as ConstituentRole),
+                          }
+                        : line,
+                ),
+            );
+
+            return;
+        }
+
         setLines((prev) =>
             prev.map((line) => {
                 const parsed = parseFloat(value) || 0;
@@ -218,7 +252,7 @@ export function ProductionBuilder({
                                 </p>
                             ) : (
                                 <div className="space-y-2">
-                                    {lines.map((line) => {
+                                    {lines.map((line, lineIndex) => {
                                         const meta =
                                             TYPE_META[line.resource_type];
                                         const lineCost = computeLineCost(line);
@@ -393,6 +427,77 @@ export function ProductionBuilder({
                                                             </span>
                                                         </div>
                                                     )}
+
+                                                    {isMix &&
+                                                        line.resource_type ===
+                                                            'material' && (
+                                                            <>
+                                                                <div className="flex items-center gap-2">
+                                                                    <Label className="text-xs text-muted-foreground">
+                                                                        Role
+                                                                    </Label>
+                                                                    <select
+                                                                        value={
+                                                                            line.constituent_role ??
+                                                                            ''
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            updateLine(
+                                                                                line.key,
+                                                                                'constituent_role',
+                                                                                event
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                        className="h-7 rounded-md border border-input bg-transparent px-2 py-1 text-xs shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
+                                                                    >
+                                                                        <option value="">
+                                                                            —
+                                                                        </option>
+                                                                        {CONSTITUENT_ROLES.map(
+                                                                            (
+                                                                                role,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={
+                                                                                        role
+                                                                                    }
+                                                                                    value={
+                                                                                        role
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        ROLE_LABELS[
+                                                                                            role
+                                                                                        ]
+                                                                                    }
+                                                                                </option>
+                                                                            ),
+                                                                        )}
+                                                                    </select>
+                                                                </div>
+
+                                                                <div className="flex items-center gap-2">
+                                                                    <Label className="text-xs text-muted-foreground">
+                                                                        Share
+                                                                    </Label>
+                                                                    <span className="h-7 rounded-md border border-transparent bg-muted/40 px-2 py-1 font-mono text-xs">
+                                                                        {(
+                                                                            pctByLine.get(
+                                                                                lineIndex,
+                                                                            ) ??
+                                                                            0
+                                                                        ).toFixed(
+                                                                            2,
+                                                                        )}
+                                                                        %
+                                                                    </span>
+                                                                </div>
+                                                            </>
+                                                        )}
                                                 </div>
                                             </div>
                                         );

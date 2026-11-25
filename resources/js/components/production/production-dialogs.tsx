@@ -1,12 +1,21 @@
 import { useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
 import ProductionController from '@/actions/App/Http/Controllers/ProductionController';
+import {
+    MixRegisterFields,
+    MixSpecFields,
+} from '@/components/production/mix-fields';
+import type {
+    MixFieldKey,
+    MixFieldValues,
+} from '@/components/production/mix-fields';
 import { ProductionBuilder } from '@/components/production/production-builder';
 import type { BuilderLine } from '@/components/production/production-builder';
 import { PRODUCTION_UOMS } from '@/components/production/production-core';
 import type {
     LadderPcts,
     PickerItem,
+    ProductionType,
 } from '@/components/production/production-core';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,22 +43,30 @@ export {
     computeLadder,
 } from '@/components/production/production-core';
 
+/** Empty-string → null so optional numeric columns stay clean. */
+function toNumber(value: string): number | null {
+    return value === '' ? null : Number(value);
+}
+
 export function CreateProductionDialog({
     onClose,
     materials,
     labor,
     equipment,
     subProductions,
+    initialType = 'product',
 }: {
     onClose: () => void;
     materials: PickerItem[];
     labor: PickerItem[];
     equipment: PickerItem[];
     subProductions: PickerItem[];
+    initialType?: ProductionType;
 }) {
     const [lines, setLines] = useState<BuilderLine[]>([]);
 
     const form = useForm({
+        type: initialType,
         name: '',
         description: '',
         uom: 'm³',
@@ -59,13 +76,76 @@ export function CreateProductionDialog({
         company_overhead_pct: '10',
         contingency_pct: '5',
         profit_pct: '10',
+        firm_name: '',
+        grade: '',
+        cement_type: 'OPC',
+        cement_brand_material_id: '',
+        trial_no: '',
+        designation_year: '',
+        target_strength_mpa: '',
+        slump_mm: '',
+        wc_ratio: '',
+        max_wc_ratio: '',
+        density_kg_m3: '',
+        batch_volume: '',
     });
+
+    const isMix = form.data.type === 'mix_design';
+
+    const mixValues: MixFieldValues = {
+        firm_name: form.data.firm_name,
+        grade: form.data.grade,
+        cement_type: form.data.cement_type,
+        cement_brand_material_id: form.data.cement_brand_material_id,
+        trial_no: form.data.trial_no,
+        designation_year: form.data.designation_year,
+        target_strength_mpa: form.data.target_strength_mpa,
+        slump_mm: form.data.slump_mm,
+        wc_ratio: form.data.wc_ratio,
+        max_wc_ratio: form.data.max_wc_ratio,
+        density_kg_m3: form.data.density_kg_m3,
+        batch_volume: form.data.batch_volume,
+    };
+
+    const setMixValue = (key: MixFieldKey, value: string) =>
+        form.setData(key, value);
+
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
 
         form.transform((data) => ({
             ...data,
+            firm_name: data.type === 'mix_design' ? data.firm_name : null,
+            grade: data.type === 'mix_design' ? data.grade : null,
+            cement_type: data.type === 'mix_design' ? data.cement_type : null,
+            cement_brand_material_id:
+                data.type === 'mix_design'
+                    ? toNumber(data.cement_brand_material_id)
+                    : null,
+            trial_no:
+                data.type === 'mix_design' ? toNumber(data.trial_no) : null,
+            designation_year:
+                data.type === 'mix_design'
+                    ? toNumber(data.designation_year)
+                    : null,
+            target_strength_mpa:
+                data.type === 'mix_design'
+                    ? toNumber(data.target_strength_mpa)
+                    : null,
+            slump_mm:
+                data.type === 'mix_design' ? toNumber(data.slump_mm) : null,
+            wc_ratio:
+                data.type === 'mix_design' ? toNumber(data.wc_ratio) : null,
+            max_wc_ratio:
+                data.type === 'mix_design' ? toNumber(data.max_wc_ratio) : null,
+            density_kg_m3:
+                data.type === 'mix_design'
+                    ? toNumber(data.density_kg_m3)
+                    : null,
+            batch_volume:
+                data.type === 'mix_design' ? toNumber(data.batch_volume) : null,
             resources: lines.map((line) => ({
                 resource_type: line.resource_type,
                 resource_id: line.resource_id,
@@ -83,6 +163,10 @@ export function CreateProductionDialog({
                     line.resource_type === 'production'
                         ? line.waste_pct
                         : 0,
+                constituent_role:
+                    line.resource_type === 'material'
+                        ? line.constituent_role
+                        : null,
             })),
         }));
 
@@ -102,15 +186,42 @@ export function CreateProductionDialog({
         <Dialog open onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>Create Production Item</DialogTitle>
+                    <DialogTitle>
+                        {isMix ? 'Create Mix Design' : 'Create Production Item'}
+                    </DialogTitle>
                     <DialogDescription>
-                        Define the work item, add materials, labor and
-                        equipment, and the cost is calculated live using their
-                        latest rates.
+                        {isMix
+                            ? 'Record the mix design register details, proportions and design specification. Cost is calculated live from the latest rates.'
+                            : 'Define the work item, add materials, labor and equipment, and the cost is calculated live using their latest rates.'}
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={submit} className="space-y-6">
+                    <div className="grid gap-2">
+                        <Label>Record type</Label>
+                        <div className="grid grid-cols-2 gap-2">
+                            {(
+                                [
+                                    ['product', 'Production item'],
+                                    ['mix_design', 'Mix design'],
+                                ] as [ProductionType, string][]
+                            ).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => form.setData('type', value)}
+                                    className={`h-9 rounded-md border px-3 text-sm font-medium transition-colors ${
+                                        form.data.type === value
+                                            ? 'border-violet-500 bg-violet-500/10 text-violet-700 dark:text-violet-300'
+                                            : 'border-input bg-transparent text-muted-foreground hover:bg-accent'
+                                    }`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
                     <div className="grid gap-2">
                         <Label htmlFor="name">Item Name</Label>
                         <Input
@@ -215,6 +326,22 @@ export function CreateProductionDialog({
                         </div>
                     </div>
 
+                    {isMix && (
+                        <>
+                            <MixRegisterFields
+                                values={mixValues}
+                                onChange={setMixValue}
+                                errors={errors}
+                                materials={materials}
+                            />
+                            <MixSpecFields
+                                values={mixValues}
+                                onChange={setMixValue}
+                                errors={errors}
+                            />
+                        </>
+                    )}
+
                     <ProductionBuilder
                         lines={lines}
                         setLines={setLines}
@@ -231,11 +358,12 @@ export function CreateProductionDialog({
                             form.setData('quantity', value)
                         }
                         uom={form.data.uom}
+                        type={form.data.type}
                     />
 
-                    {form.errors.resources && (
+                    {errors.resources && (
                         <p className="text-sm text-destructive">
-                            {form.errors.resources}
+                            {errors.resources}
                         </p>
                     )}
 
@@ -252,7 +380,7 @@ export function CreateProductionDialog({
                             disabled={form.processing}
                             className="bg-amber-500 text-slate-950 hover:bg-amber-400"
                         >
-                            Create Item
+                            {isMix ? 'Create Mix Design' : 'Create Item'}
                         </Button>
                     </DialogFooter>
                 </form>

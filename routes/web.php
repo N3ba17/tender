@@ -37,6 +37,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('productions', ProductionController::class)->except(['create', 'edit']);
 
+    Route::post('productions/{production}/approve', [ProductionController::class, 'approve'])
+        ->name('productions.approve');
+
     Route::resource('price-requests', PriceAdjustmentController::class)->except(['edit', 'update']);
 });
 

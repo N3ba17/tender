@@ -1,6 +1,15 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { ArrowLeft, Save, Trash2 } from 'lucide-react';
 import React from 'react';
+import {
+    MixRegisterFields,
+    MixSpecFields,
+} from '@/components/production/mix-fields';
+import type {
+    MixFieldKey,
+    MixFieldValues,
+} from '@/components/production/mix-fields';
+import { MixReport } from '@/components/production/mix-panels';
 import { ProductionBuilder } from '@/components/production/production-builder';
 import type { BuilderLine } from '@/components/production/production-builder';
 import { PRODUCTION_UOMS } from '@/components/production/production-dialogs';
@@ -60,6 +69,8 @@ function Editor({
         production.lines.map((line) => ({ ...line, key: `line-${line.id}` })),
     );
 
+    const isMix = production.type === 'mix_design';
+
     const form = useForm({
         name: production.name,
         description: production.description ?? '',
@@ -70,13 +81,85 @@ function Editor({
         company_overhead_pct: String(production.company_overhead_pct),
         contingency_pct: String(production.contingency_pct),
         profit_pct: String(production.profit_pct),
+        firm_name: production.firm_name ?? '',
+        grade: production.grade ?? '',
+        cement_type: production.cement_type ?? 'OPC',
+        cement_brand_material_id:
+            production.cement_brand_material_id !== null
+                ? String(production.cement_brand_material_id)
+                : '',
+        trial_no:
+            production.trial_no !== null ? String(production.trial_no) : '',
+        designation_year:
+            production.designation_year !== null
+                ? String(production.designation_year)
+                : '',
+        target_strength_mpa:
+            production.target_strength_mpa !== null
+                ? String(production.target_strength_mpa)
+                : '',
+        slump_mm:
+            production.slump_mm !== null ? String(production.slump_mm) : '',
+        wc_ratio:
+            production.wc_ratio !== null ? String(production.wc_ratio) : '',
+        max_wc_ratio:
+            production.max_wc_ratio !== null
+                ? String(production.max_wc_ratio)
+                : '',
+        density_kg_m3:
+            production.density_kg_m3 !== null
+                ? String(production.density_kg_m3)
+                : '',
+        batch_volume:
+            production.batch_volume !== null
+                ? String(production.batch_volume)
+                : '',
     });
+
+    const mixValues: MixFieldValues = {
+        firm_name: form.data.firm_name,
+        grade: form.data.grade,
+        cement_type: form.data.cement_type,
+        cement_brand_material_id: form.data.cement_brand_material_id,
+        trial_no: form.data.trial_no,
+        designation_year: form.data.designation_year,
+        target_strength_mpa: form.data.target_strength_mpa,
+        slump_mm: form.data.slump_mm,
+        wc_ratio: form.data.wc_ratio,
+        max_wc_ratio: form.data.max_wc_ratio,
+        density_kg_m3: form.data.density_kg_m3,
+        batch_volume: form.data.batch_volume,
+    };
+
+    const setMixValue = (key: MixFieldKey, value: string) =>
+        form.setData(key, value);
+
+    const errors = form.errors as Record<string, string | undefined>;
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
 
+        const nullable = (value: string) =>
+            value === '' ? null : Number(value);
+
         form.transform((data) => ({
             ...data,
+            firm_name: isMix ? data.firm_name : null,
+            grade: isMix ? data.grade : null,
+            cement_type: isMix ? data.cement_type : null,
+            cement_brand_material_id: isMix
+                ? nullable(data.cement_brand_material_id)
+                : null,
+            trial_no: isMix ? nullable(data.trial_no) : null,
+            designation_year: isMix ? nullable(data.designation_year) : null,
+            target_strength_mpa: isMix
+                ? nullable(data.target_strength_mpa)
+                : null,
+            slump_mm: isMix ? nullable(data.slump_mm) : null,
+            wc_ratio: isMix ? nullable(data.wc_ratio) : null,
+            max_wc_ratio: isMix ? nullable(data.max_wc_ratio) : null,
+            density_kg_m3: isMix ? nullable(data.density_kg_m3) : null,
+            batch_volume: isMix ? nullable(data.batch_volume) : null,
             resources: lines.map((line) => ({
                 resource_type: line.resource_type,
                 resource_id: line.resource_id,
@@ -94,6 +177,10 @@ function Editor({
                     line.resource_type === 'production'
                         ? line.waste_pct
                         : 0,
+                constituent_role:
+                    line.resource_type === 'material'
+                        ? line.constituent_role
+                        : null,
             })),
         }));
 
@@ -149,6 +236,18 @@ function Editor({
                                     ? 'Finalized'
                                     : 'Draft'}
                             </Badge>
+                            <Badge
+                                variant="outline"
+                                className={
+                                    production.type === 'mix_design'
+                                        ? 'border-violet-500/40 text-violet-600 dark:text-violet-400'
+                                        : ''
+                                }
+                            >
+                                {production.type === 'mix_design'
+                                    ? 'Mix Design'
+                                    : 'Product'}
+                            </Badge>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -192,7 +291,11 @@ function Editor({
                             <select
                                 value={form.data.status}
                                 onChange={(event) =>
-                                    form.setData('status', event.target.value)
+                                    form.setData(
+                                        'status',
+                                        event.target.value as
+                                            'draft' | 'finalized',
+                                    )
                                 }
                                 className="h-9 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50"
                             >
@@ -237,6 +340,22 @@ function Editor({
                 />
             </div>
 
+            {isMix && (
+                <>
+                    <MixRegisterFields
+                        values={mixValues}
+                        onChange={setMixValue}
+                        errors={errors}
+                        materials={materials}
+                    />
+                    <MixSpecFields
+                        values={mixValues}
+                        onChange={setMixValue}
+                        errors={errors}
+                    />
+                </>
+            )}
+
             <ProductionBuilder
                 lines={lines}
                 setLines={setLines}
@@ -249,13 +368,14 @@ function Editor({
                 quantity={form.data.quantity}
                 onQuantityChange={(value) => form.setData('quantity', value)}
                 uom={form.data.uom}
+                type={production.type}
             />
 
-            {form.errors.resources && (
-                <p className="text-sm text-destructive">
-                    {form.errors.resources}
-                </p>
+            {errors.resources && (
+                <p className="text-sm text-destructive">{errors.resources}</p>
             )}
+
+            {isMix && <MixReport production={{ ...production, lines }} />}
         </form>
     );
 }

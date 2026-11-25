@@ -1,5 +1,4 @@
-import React, { useState, useMemo } from 'react';
-import { router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     Package,
@@ -20,6 +19,7 @@ import {
     RotateCcw,
     Send,
 } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
 
 type ResourceItem = {
     id: number;
@@ -82,12 +82,23 @@ export default function PriceRequestCreate({
     const [bulkPercent, setBulkPercent] = useState('5');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitSuccess, setSubmitSuccess] = useState(false);
-    const [createdReferenceNumber, setCreatedReferenceNumber] = useState<string | null>(null);
+    const [createdReferenceNumber, setCreatedReferenceNumber] = useState<
+        string | null
+    >(null);
 
     const allResources = useMemo(() => {
-        const m = materialsState.map((x) => ({ ...x, resource_type: 'material' as const }));
-        const l = laborState.map((x) => ({ ...x, resource_type: 'labor' as const }));
-        const e = equipmentState.map((x) => ({ ...x, resource_type: 'equipment' as const }));
+        const m = materialsState.map((x) => ({
+            ...x,
+            resource_type: 'material' as const,
+        }));
+        const l = laborState.map((x) => ({
+            ...x,
+            resource_type: 'labor' as const,
+        }));
+        const e = equipmentState.map((x) => ({
+            ...x,
+            resource_type: 'equipment' as const,
+        }));
         return [...m, ...l, ...e];
     }, [materialsState, laborState, equipmentState]);
 
@@ -99,8 +110,10 @@ export default function PriceRequestCreate({
 
     const filteredResources = useMemo(() => {
         return allResources.filter((r) => {
-            const matchesTab = activeTab === 'all' || r.resource_type === activeTab;
-            const matchesCat = categoryFilter === 'all' || r.category === categoryFilter;
+            const matchesTab =
+                activeTab === 'all' || r.resource_type === activeTab;
+            const matchesCat =
+                categoryFilter === 'all' || r.category === categoryFilter;
             const q = search.toLowerCase().trim();
             const matchesSearch =
                 !q ||
@@ -113,7 +126,8 @@ export default function PriceRequestCreate({
     }, [allResources, activeTab, categoryFilter, search]);
 
     const selectedKeys = useMemo(
-        () => new Set(selected.map((s) => `${s.resource_type}-${s.resource_id}`)),
+        () =>
+            new Set(selected.map((s) => `${s.resource_type}-${s.resource_id}`)),
         [selected],
     );
 
@@ -133,7 +147,8 @@ export default function PriceRequestCreate({
         });
 
         const netImpact = totalProposed - totalCurrent;
-        const percentChange = totalCurrent > 0 ? (netImpact / totalCurrent) * 100 : 0;
+        const percentChange =
+            totalCurrent > 0 ? (netImpact / totalCurrent) * 100 : 0;
 
         return {
             totalCurrent,
@@ -170,9 +185,15 @@ export default function PriceRequestCreate({
         setSelected((prev) => prev.filter((_, i) => i !== index));
     };
 
-    const updateItem = (index: number, field: 'proposed_price' | 'reason', value: string) => {
+    const updateItem = (
+        index: number,
+        field: 'proposed_price' | 'reason',
+        value: string,
+    ) => {
         setSelected((prev) =>
-            prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+            prev.map((item, i) =>
+                i === index ? { ...item, [field]: value } : item,
+            ),
         );
     };
 
@@ -215,8 +236,10 @@ export default function PriceRequestCreate({
             },
             {
                 onSuccess: (page) => {
-                    const flash = (page.props as Record<string, unknown>).flash as Record<string, unknown> | undefined;
-                    const ref = flash?.created_reference_number as string | undefined;
+                    const flash = (page.props as Record<string, unknown>)
+                        .flash as Record<string, unknown> | undefined;
+                    const ref = flash?.created_reference_number as
+                        string | undefined;
                     setCreatedReferenceNumber(ref ?? null);
                     setIsSubmitting(false);
                     setSubmitSuccess(true);
@@ -229,24 +252,26 @@ export default function PriceRequestCreate({
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased p-4 md:p-8">
-            <div className="max-w-7xl mx-auto space-y-6">
+        <>
+            <Head title="New Price Request" />
+
+            <div className="mx-auto max-w-7xl space-y-6">
                 {/* Top Header Navigation */}
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-center">
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => router.visit('/price-requests')}
-                            className="p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
+                            className="rounded-xl border bg-background p-2.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
-                            <ArrowLeft className="w-5 h-5" />
+                            <ArrowLeft className="h-5 w-5" />
                         </button>
                         <div>
                             <div className="flex items-center gap-2">
-                                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-600 dark:text-amber-400">
                                     Drafting Phase
                                 </span>
                             </div>
-                            <h1 className="text-2xl font-bold text-white tracking-tight mt-1">
+                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
                                 Price Adjustment Workstation
                             </h1>
                         </div>
@@ -257,30 +282,30 @@ export default function PriceRequestCreate({
                         <button
                             onClick={() => setSelected([])}
                             disabled={selected.length === 0}
-                            className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-slate-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                            className="flex items-center gap-2 rounded-xl border bg-background px-3.5 py-2 text-xs font-semibold text-muted-foreground transition-all hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            <RotateCcw className="w-3.5 h-3.5" />
+                            <RotateCcw className="h-3.5 w-3.5" />
                             Clear Draft
                         </button>
 
                         <button
                             onClick={() => setShowBulkModal(true)}
                             disabled={selected.length === 0}
-                            className="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-xs font-semibold text-indigo-300 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                            className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-600 transition-all hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40 dark:text-amber-400"
                         >
-                            <Percent className="w-3.5 h-3.5 text-indigo-400" />
+                            <Percent className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
                             Bulk % Adjust
                         </button>
 
                         <button
                             onClick={handleSubmit}
                             disabled={selected.length === 0 || isSubmitting}
-                            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                            className="flex items-center gap-2 rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isSubmitting ? (
-                                <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                                <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
                             ) : (
-                                <Send className="w-4 h-4" />
+                                <Send className="h-4 w-4" />
                             )}
                             Submit Request
                         </button>
@@ -288,81 +313,88 @@ export default function PriceRequestCreate({
                 </div>
 
                 {/* Financial Summary Dashboard Banner */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-sm">
-                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                             Total Items Selected
                         </p>
-                        <div className="flex items-baseline justify-between mt-2">
-                            <h3 className="text-2xl font-bold text-white">{metrics.totalItems}</h3>
-                            <span className="text-xs text-slate-400 bg-slate-800 px-2 py-1 rounded-md">
-                                {metrics.increasedCount} increases / {metrics.decreasedCount} cuts
+                        <div className="mt-2 flex items-baseline justify-between">
+                            <h3 className="text-2xl font-bold text-foreground">
+                                {metrics.totalItems}
+                            </h3>
+                            <span className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">
+                                {metrics.increasedCount} increases /{' '}
+                                {metrics.decreasedCount} cuts
                             </span>
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-sm">
-                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                    <div className="rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                             Baseline Cost Sum
                         </p>
-                        <div className="flex items-baseline justify-between mt-2">
-                            <h3 className="text-2xl font-bold text-slate-300">
+                        <div className="mt-2 flex items-baseline justify-between">
+                            <h3 className="text-2xl font-bold text-foreground">
                                 {formatCurrency(metrics.totalCurrent)}
                             </h3>
-                            <span className="text-xs text-slate-500">Current Rates</span>
+                            <span className="text-xs text-muted-foreground">
+                                Current Rates
+                            </span>
                         </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-sm">
-                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                    <div className="rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                             Proposed Cost Sum
                         </p>
-                        <div className="flex items-baseline justify-between mt-2">
-                            <h3 className="text-2xl font-bold text-amber-400">
+                        <div className="mt-2 flex items-baseline justify-between">
+                            <h3 className="text-2xl font-bold text-amber-600 dark:text-amber-400">
                                 {formatCurrency(metrics.totalProposed)}
                             </h3>
-                            <span className="text-xs text-slate-400">Target Rates</span>
+                            <span className="text-xs text-muted-foreground">
+                                Target Rates
+                            </span>
                         </div>
                     </div>
 
                     <div
-                        className={`p-4 rounded-2xl border backdrop-blur-sm transition-all ${
+                        className={`rounded-2xl border p-4 shadow-sm transition-all ${
                             metrics.netImpact > 0
-                                ? 'bg-rose-950/20 border-rose-500/30'
+                                ? 'border-rose-300 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/20'
                                 : metrics.netImpact < 0
-                                  ? 'bg-emerald-950/20 border-emerald-500/30'
-                                  : 'bg-slate-900/80 border-slate-800/80'
+                                  ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-950/20'
+                                  : 'bg-card dark:border-slate-700 dark:bg-slate-800/60'
                         }`}
                     >
-                        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                        <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
                             Net Variance Impact
                         </p>
-                        <div className="flex items-baseline justify-between mt-2">
+                        <div className="mt-2 flex items-baseline justify-between">
                             <h3
                                 className={`text-2xl font-bold ${
                                     metrics.netImpact > 0
-                                        ? 'text-rose-400'
+                                        ? 'text-rose-600 dark:text-rose-400'
                                         : metrics.netImpact < 0
-                                          ? 'text-emerald-400'
-                                          : 'text-slate-200'
+                                          ? 'text-emerald-600 dark:text-emerald-400'
+                                          : 'text-foreground'
                                 }`}
                             >
                                 {metrics.netImpact > 0 ? '+' : ''}
                                 {formatCurrency(metrics.netImpact)}
                             </h3>
                             <div
-                                className={`flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full ${
+                                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${
                                     metrics.percentChange > 0
-                                        ? 'bg-rose-500/20 text-rose-300'
+                                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                                         : metrics.percentChange < 0
-                                          ? 'bg-emerald-500/20 text-emerald-300'
-                                          : 'bg-slate-800 text-slate-400'
+                                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                          : 'bg-muted text-muted-foreground'
                                 }`}
                             >
                                 {metrics.percentChange > 0 ? (
-                                    <ArrowUpRight className="w-3 h-3" />
+                                    <ArrowUpRight className="h-3 w-3" />
                                 ) : metrics.percentChange < 0 ? (
-                                    <ArrowDownRight className="w-3 h-3" />
+                                    <ArrowDownRight className="h-3 w-3" />
                                 ) : null}
                                 {metrics.percentChange > 0 ? '+' : ''}
                                 {metrics.percentChange.toFixed(1)}%
@@ -372,43 +404,60 @@ export default function PriceRequestCreate({
                 </div>
 
                 {/* Main Split Interface */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                     {/* LEFT PANEL: Catalog Selection */}
-                    <div className="lg:col-span-5 flex flex-col gap-4">
-                        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+                    <div className="flex flex-col gap-4 lg:col-span-5">
+                        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
                             {/* Panel Title */}
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <Layers className="w-4 h-4 text-amber-400" />
-                                    <h2 className="font-semibold text-slate-200 text-sm">
+                                    <Layers className="h-4 w-4 text-amber-500 dark:text-amber-400" />
+                                    <h2 className="text-sm font-semibold text-foreground">
                                         Resource Catalog
                                     </h2>
                                 </div>
-                                <span className="text-xs text-slate-500 bg-slate-800 px-2 py-0.5 rounded-full font-mono">
+                                <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
                                     {filteredResources.length} items
                                 </span>
                             </div>
 
                             {/* Resource Type Tabs */}
-                            <div className="grid grid-cols-4 gap-1 p-1 bg-slate-950 rounded-xl border border-slate-800/80">
+                            <div className="grid grid-cols-4 gap-1 rounded-xl border bg-muted p-1">
                                 {[
                                     { key: 'all', label: 'All' },
-                                    { key: 'material', label: 'Mat', icon: Package, color: 'text-amber-400' },
-                                    { key: 'labor', label: 'Labor', icon: Users, color: 'text-sky-400' },
-                                    { key: 'equipment', label: 'Eqp', icon: Wrench, color: 'text-emerald-400' },
+                                    {
+                                        key: 'material',
+                                        label: 'Mat',
+                                        icon: Package,
+                                        color: 'text-amber-600 dark:text-amber-400',
+                                    },
+                                    {
+                                        key: 'labor',
+                                        label: 'Labor',
+                                        icon: Users,
+                                        color: 'text-sky-600 dark:text-sky-400',
+                                    },
+                                    {
+                                        key: 'equipment',
+                                        label: 'Eqp',
+                                        icon: Wrench,
+                                        color: 'text-emerald-600 dark:text-emerald-400',
+                                    },
                                 ].map((tab) => (
                                     <button
                                         key={tab.key}
                                         onClick={() => setActiveTab(tab.key)}
-                                        className={`py-1.5 text-xs font-medium rounded-lg transition-all ${
+                                        className={`rounded-lg py-1.5 text-xs font-medium transition-all ${
                                             activeTab === tab.key
-                                                ? 'bg-slate-800 text-white shadow-sm'
-                                                : 'text-slate-400 hover:text-slate-200'
+                                                ? 'bg-background text-foreground shadow-sm'
+                                                : 'text-muted-foreground hover:text-foreground'
                                         }`}
                                     >
                                         {tab.icon ? (
                                             <span className="flex items-center justify-center gap-1.5">
-                                                <tab.icon className={`w-3 h-3 ${tab.color}`} />
+                                                <tab.icon
+                                                    className={`h-3 w-3 ${tab.color}`}
+                                                />
                                                 {tab.label}
                                             </span>
                                         ) : (
@@ -421,28 +470,32 @@ export default function PriceRequestCreate({
                             {/* Search & Category Filter */}
                             <div className="flex gap-2">
                                 <div className="relative flex-1">
-                                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                                    <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                     <input
                                         type="text"
                                         placeholder="Search by name or code..."
                                         value={search}
-                                        onChange={(e) => setSearch(e.target.value)}
-                                        className="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500/50 transition-colors"
+                                        onChange={(e) =>
+                                            setSearch(e.target.value)
+                                        }
+                                        className="w-full rounded-xl border bg-background py-2 pr-9 pl-9 text-xs text-foreground transition-colors placeholder:text-muted-foreground focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                                     />
                                     {search && (
                                         <button
                                             onClick={() => setSearch('')}
-                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
+                                            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                         >
-                                            <X className="w-3.5 h-3.5" />
+                                            <X className="h-3.5 w-3.5" />
                                         </button>
                                     )}
                                 </div>
 
                                 <select
                                     value={categoryFilter}
-                                    onChange={(e) => setCategoryFilter(e.target.value)}
-                                    className="bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-300 px-3 py-2 focus:outline-none focus:border-amber-500/50"
+                                    onChange={(e) =>
+                                        setCategoryFilter(e.target.value)
+                                    }
+                                    className="rounded-xl border bg-background px-3 py-2 text-xs text-foreground focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                                 >
                                     <option value="all">All Categories</option>
                                     {categories.map((c) => (
@@ -454,15 +507,16 @@ export default function PriceRequestCreate({
                             </div>
 
                             {/* Scrollable Resource List */}
-                            <div className="max-h-[520px] overflow-y-auto space-y-2 pr-1">
+                            <div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">
                                 {filteredResources.length === 0 ? (
-                                    <div className="py-12 text-center border border-dashed border-slate-800 rounded-xl">
-                                        <Filter className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                                        <p className="text-xs text-slate-400 font-medium">
+                                    <div className="rounded-xl border border-dashed py-12 text-center">
+                                        <Filter className="mx-auto mb-2 h-8 w-8 text-muted-foreground/60" />
+                                        <p className="text-xs font-medium text-muted-foreground">
                                             No resources match your query
                                         </p>
-                                        <p className="text-[11px] text-slate-600 mt-1">
-                                            Try resetting search or category filters
+                                        <p className="mt-1 text-[11px] text-muted-foreground/70">
+                                            Try resetting search or category
+                                            filters
                                         </p>
                                     </div>
                                 ) : (
@@ -473,50 +527,57 @@ export default function PriceRequestCreate({
                                         return (
                                             <div
                                                 key={key}
-                                                className={`group relative p-3 rounded-xl border transition-all ${
+                                                className={`group relative rounded-xl border p-3 transition-all ${
                                                     isAdded
-                                                        ? 'bg-slate-900/40 border-slate-800/50 opacity-60'
-                                                        : 'bg-slate-950 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/60'
+                                                        ? 'border-border bg-muted/30 opacity-60'
+                                                        : 'border-border bg-background hover:border-amber-500/40 hover:bg-muted/40'
                                                 }`}
                                             >
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div className="space-y-1">
                                                         <div className="flex items-center gap-2">
-                                                            <span className="font-mono text-[10px] text-slate-500 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                                                            <span className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                                                                 {item.code}
                                                             </span>
-                                                            <span className="text-[10px] text-slate-400 capitalize px-1.5 py-0.5 rounded bg-slate-800/50">
-                                                                {item.category || item.resource_type}
+                                                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground capitalize">
+                                                                {item.category ||
+                                                                    item.resource_type}
                                                             </span>
                                                         </div>
-                                                        <p className="text-xs font-semibold text-slate-200 group-hover:text-amber-300 transition-colors">
+                                                        <p className="text-xs font-semibold text-foreground transition-colors group-hover:text-amber-600 dark:group-hover:text-amber-400">
                                                             {item.name}
                                                         </p>
-                                                        <p className="text-[11px] text-slate-400">
+                                                        <p className="text-[11px] text-muted-foreground">
                                                             Current:{' '}
-                                                            <span className="font-semibold text-slate-200">
-                                                                {formatCurrency(item.current_price)}
+                                                            <span className="font-semibold text-foreground">
+                                                                {formatCurrency(
+                                                                    item.current_price,
+                                                                )}
                                                             </span>{' '}
                                                             / {item.uom}
                                                         </p>
                                                     </div>
 
                                                     <button
-                                                        onClick={() => addItem(item)}
+                                                        onClick={() =>
+                                                            addItem(item)
+                                                        }
                                                         disabled={isAdded}
-                                                        className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
+                                                        className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
                                                             isAdded
-                                                                ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                                                                : 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                                                                ? 'cursor-not-allowed bg-muted text-muted-foreground'
+                                                                : 'border border-amber-500/30 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400'
                                                         }`}
                                                     >
                                                         {isAdded ? (
                                                             <>
-                                                                <Check className="w-3.5 h-3.5" /> Added
+                                                                <Check className="h-3.5 w-3.5" />{' '}
+                                                                Added
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <Plus className="w-3.5 h-3.5" /> Add
+                                                                <Plus className="h-3.5 w-3.5" />{' '}
+                                                                Add
                                                             </>
                                                         )}
                                                     </button>
@@ -530,44 +591,50 @@ export default function PriceRequestCreate({
                     </div>
 
                     {/* RIGHT PANEL: Proposed Adjustments */}
-                    <div className="lg:col-span-7 flex flex-col gap-4">
-                        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+                    <div className="flex flex-col gap-4 lg:col-span-7">
+                        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
                             {/* Panel Header */}
-                            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+                            <div className="flex items-center justify-between border-b border-border pb-3">
                                 <div>
-                                    <h2 className="font-semibold text-slate-200 text-sm flex items-center gap-2">
-                                        <Sparkles className="w-4 h-4 text-amber-400" />
+                                    <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                                        <Sparkles className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                                         Proposed Changes Workstation
                                     </h2>
-                                    <p className="text-[11px] text-slate-400 mt-0.5">
-                                        Adjust rate values and provide required justifications
+                                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                        Adjust rate values and provide required
+                                        justifications
                                     </p>
                                 </div>
-                                <span className="text-xs font-bold text-slate-300 bg-slate-800 px-3 py-1 rounded-full border border-slate-700">
+                                <span className="rounded-full border bg-muted px-3 py-1 text-xs font-bold text-foreground">
                                     {selected.length} items queued
                                 </span>
                             </div>
 
                             {/* Empty Basket */}
                             {selected.length === 0 ? (
-                                <div className="py-20 text-center border-2 border-dashed border-slate-800/80 rounded-2xl bg-slate-950/40">
-                                    <Package className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-                                    <h4 className="text-sm font-semibold text-slate-300">
+                                <div className="rounded-2xl border-2 border-dashed bg-muted/30 py-20 text-center">
+                                    <Package className="mx-auto mb-3 h-12 w-12 text-muted-foreground/60" />
+                                    <h4 className="text-sm font-semibold text-foreground">
                                         Your adjustment request is empty
                                     </h4>
-                                    <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                                        Browse the resource catalog on the left and click "+ Add" to
-                                        begin crafting price changes.
+                                    <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+                                        Browse the resource catalog on the left
+                                        and click "+ Add" to begin crafting
+                                        price changes.
                                     </p>
                                 </div>
                             ) : (
-                                <div className="space-y-4 max-h-[520px] overflow-y-auto pr-1">
+                                <div className="max-h-[520px] space-y-4 overflow-y-auto pr-1">
                                     {selected.map((item, index) => {
-                                        const proposed = parseFloat(item.proposed_price) || 0;
-                                        const delta = proposed - item.current_price;
+                                        const proposed =
+                                            parseFloat(item.proposed_price) ||
+                                            0;
+                                        const delta =
+                                            proposed - item.current_price;
                                         const pct =
                                             item.current_price > 0
-                                                ? (delta / item.current_price) * 100
+                                                ? (delta / item.current_price) *
+                                                  100
                                                 : 0;
                                         const isEscalation = delta > 0;
                                         const isReduction = delta < 0;
@@ -575,84 +642,97 @@ export default function PriceRequestCreate({
                                         return (
                                             <div
                                                 key={`${item.resource_type}-${item.resource_id}`}
-                                                className="p-4 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-slate-700 transition-all space-y-3"
+                                                className="space-y-3 rounded-xl border bg-background p-4 transition-all hover:border-amber-500/40"
                                             >
                                                 {/* Item Header */}
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div>
                                                         <div className="flex items-center gap-2">
-                                                            <span className="font-mono text-[10px] text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                                                            <span className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                                                                 {item.code}
                                                             </span>
-                                                            <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-400/90">
-                                                                {item.resource_type}
+                                                            <span className="text-[10px] font-semibold tracking-wider text-amber-600 uppercase dark:text-amber-400">
+                                                                {
+                                                                    item.resource_type
+                                                                }
                                                             </span>
                                                         </div>
-                                                        <h4 className="text-sm font-semibold text-slate-100 mt-1">
+                                                        <h4 className="mt-1 text-sm font-semibold text-foreground">
                                                             {item.name}
                                                         </h4>
                                                     </div>
 
                                                     <button
-                                                        onClick={() => removeItem(index)}
-                                                        className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                                                        onClick={() =>
+                                                            removeItem(index)
+                                                        }
+                                                        className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
                                                         title="Remove from request"
                                                     >
-                                                        <Trash2 className="w-4 h-4" />
+                                                        <Trash2 className="h-4 w-4" />
                                                     </button>
                                                 </div>
 
                                                 {/* Price Comparison & Inputs */}
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                                    <div className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800">
-                                                        <span className="text-[10px] text-slate-500 font-medium uppercase">
+                                                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                                                    <div className="rounded-lg border bg-muted/50 p-2.5">
+                                                        <span className="text-[10px] font-medium text-muted-foreground uppercase">
                                                             Current Unit Price
                                                         </span>
-                                                        <div className="flex items-baseline justify-between mt-1">
-                                                            <span className="text-sm font-bold text-slate-300">
-                                                                {formatCurrency(item.current_price)}
+                                                        <div className="mt-1 flex items-baseline justify-between">
+                                                            <span className="text-sm font-bold text-foreground">
+                                                                {formatCurrency(
+                                                                    item.current_price,
+                                                                )}
                                                             </span>
-                                                            <span className="text-[11px] text-slate-500">
+                                                            <span className="text-[11px] text-muted-foreground">
                                                                 per {item.uom}
                                                             </span>
                                                         </div>
                                                     </div>
 
-                                                    <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800 focus-within:border-amber-500/50 transition-colors">
+                                                    <div className="rounded-lg border bg-background p-2.5 transition-colors focus-within:border-amber-500/50">
                                                         <div className="flex items-center justify-between">
-                                                            <span className="text-[10px] text-slate-400 font-medium uppercase">
-                                                                Proposed Unit Price
+                                                            <span className="text-[10px] font-medium text-muted-foreground uppercase">
+                                                                Proposed Unit
+                                                                Price
                                                             </span>
                                                             <span
-                                                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                                                                     isEscalation
-                                                                        ? 'bg-rose-500/20 text-rose-300'
+                                                                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
                                                                         : isReduction
-                                                                          ? 'bg-emerald-500/20 text-emerald-300'
-                                                                          : 'bg-slate-800 text-slate-400'
+                                                                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                                                          : 'bg-muted text-muted-foreground'
                                                                 }`}
                                                             >
-                                                                {isEscalation ? '+' : ''}
-                                                                {pct.toFixed(1)}%
+                                                                {isEscalation
+                                                                    ? '+'
+                                                                    : ''}
+                                                                {pct.toFixed(1)}
+                                                                %
                                                             </span>
                                                         </div>
                                                         <div className="relative mt-1">
-                                                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
+                                                            <span className="absolute top-1/2 left-2.5 -translate-y-1/2 text-xs text-muted-foreground">
                                                                 $
                                                             </span>
                                                             <input
                                                                 type="number"
                                                                 step="0.01"
                                                                 min="0"
-                                                                value={item.proposed_price}
+                                                                value={
+                                                                    item.proposed_price
+                                                                }
                                                                 onChange={(e) =>
                                                                     updateItem(
                                                                         index,
                                                                         'proposed_price',
-                                                                        e.target.value,
+                                                                        e.target
+                                                                            .value,
                                                                     )
                                                                 }
-                                                                className="w-full pl-6 pr-2 py-1 bg-slate-950 border border-slate-800 rounded-md text-sm font-mono text-amber-300 focus:outline-none"
+                                                                className="w-full rounded-md border bg-background py-1 pr-2 pl-6 font-mono text-sm text-amber-600 focus:ring-2 focus:ring-amber-500/20 focus:outline-none dark:text-amber-300"
                                                             />
                                                         </div>
                                                     </div>
@@ -661,9 +741,12 @@ export default function PriceRequestCreate({
                                                 {/* Reason Input & Preset Chips */}
                                                 <div className="space-y-1.5 pt-1">
                                                     <div className="flex items-center justify-between">
-                                                        <label className="text-[11px] font-medium text-slate-400">
-                                                            Justification / Reason{' '}
-                                                            <span className="text-rose-400">*</span>
+                                                        <label className="text-[11px] font-medium text-muted-foreground">
+                                                            Justification /
+                                                            Reason{' '}
+                                                            <span className="text-rose-600 dark:text-rose-400">
+                                                                *
+                                                            </span>
                                                         </label>
                                                     </div>
 
@@ -671,21 +754,31 @@ export default function PriceRequestCreate({
                                                         type="text"
                                                         value={item.reason}
                                                         onChange={(e) =>
-                                                            updateItem(index, 'reason', e.target.value)
+                                                            updateItem(
+                                                                index,
+                                                                'reason',
+                                                                e.target.value,
+                                                            )
                                                         }
                                                         placeholder="Provide rationale for price variance..."
-                                                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500/50"
+                                                        className="w-full rounded-lg border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                                                     />
 
                                                     <div className="flex flex-wrap gap-1 pt-1">
-                                                        {REASON_PRESETS.slice(0, 4).map((preset) => (
+                                                        {REASON_PRESETS.slice(
+                                                            0,
+                                                            4,
+                                                        ).map((preset) => (
                                                             <button
                                                                 key={preset}
                                                                 type="button"
                                                                 onClick={() =>
-                                                                    applyPresetReason(index, preset)
+                                                                    applyPresetReason(
+                                                                        index,
+                                                                        preset,
+                                                                    )
                                                                 }
-                                                                className="text-[10px] px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition-colors"
+                                                                className="rounded border bg-muted px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                                                             >
                                                                 + {preset}
                                                             </button>
@@ -700,8 +793,8 @@ export default function PriceRequestCreate({
                         </div>
 
                         {/* Notes */}
-                        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
-                            <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+                            <h3 className="text-xs font-semibold tracking-wider text-foreground uppercase">
                                 Executive Summary & Operational Notes
                             </h3>
                             <textarea
@@ -709,7 +802,7 @@ export default function PriceRequestCreate({
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder="Add any overall comments, supplier quotes, or reference numbers for approvers..."
-                                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500/50"
+                                className="w-full rounded-xl border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                             />
                         </div>
                     </div>
@@ -718,29 +811,31 @@ export default function PriceRequestCreate({
 
             {/* BULK ADJUSTMENT MODAL */}
             {showBulkModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-                    <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                            <h3 className="font-bold text-slate-100 text-base flex items-center gap-2">
-                                <Percent className="w-4 h-4 text-indigo-400" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md space-y-4 rounded-2xl border bg-background p-6 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-border pb-3">
+                            <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
+                                <Percent className="h-4 w-4 text-amber-500 dark:text-amber-400" />
                                 Apply Bulk Rate Adjustment
                             </h3>
                             <button
                                 onClick={() => setShowBulkModal(false)}
-                                className="text-slate-500 hover:text-slate-300"
+                                className="text-muted-foreground hover:text-foreground"
                             >
-                                <X className="w-5 h-5" />
+                                <X className="h-5 w-5" />
                             </button>
                         </div>
 
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-muted-foreground">
                             Apply a uniform percentage change across all{' '}
-                            <strong className="text-white">{selected.length} items</strong> currently
-                            in your draft request.
+                            <strong className="text-foreground">
+                                {selected.length} items
+                            </strong>{' '}
+                            currently in your draft request.
                         </p>
 
                         <div className="space-y-2">
-                            <label className="text-xs font-semibold text-slate-300">
+                            <label className="text-xs font-semibold text-foreground">
                                 Adjustment Percentage (%)
                             </label>
                             <div className="relative">
@@ -748,30 +843,33 @@ export default function PriceRequestCreate({
                                     type="number"
                                     step="0.5"
                                     value={bulkPercent}
-                                    onChange={(e) => setBulkPercent(e.target.value)}
+                                    onChange={(e) =>
+                                        setBulkPercent(e.target.value)
+                                    }
                                     placeholder="e.g. 5 or -3.5"
-                                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm font-mono text-indigo-300 focus:outline-none focus:border-indigo-500"
+                                    className="w-full rounded-xl border bg-background px-3 py-2 font-mono text-sm text-foreground focus:border-amber-500/50 focus:ring-2 focus:ring-amber-500/20 focus:outline-none"
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                                <span className="absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
                                     %
                                 </span>
                             </div>
-                            <p className="text-[11px] text-slate-500">
-                                Tip: Enter positive numbers for rate inflation (e.g. 5.0) or negative
-                                for discount cuts (e.g. -2.5).
+                            <p className="text-[11px] text-muted-foreground">
+                                Tip: Enter positive numbers for rate inflation
+                                (e.g. 5.0) or negative for discount cuts (e.g.
+                                -2.5).
                             </p>
                         </div>
 
                         <div className="flex justify-end gap-2 pt-2">
                             <button
                                 onClick={() => setShowBulkModal(false)}
-                                className="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 transition-colors"
+                                className="rounded-xl bg-muted px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={() => applyBulkPercentage(bulkPercent)}
-                                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-950 bg-indigo-400 hover:bg-indigo-300 transition-colors"
+                                className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400"
                             >
                                 Apply to {selected.length} Items
                             </button>
@@ -782,30 +880,35 @@ export default function PriceRequestCreate({
 
             {/* SUBMIT SUCCESS DIALOG */}
             {submitSuccess && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-                    <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 text-center shadow-2xl relative">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+                    <div className="relative w-full max-w-md space-y-4 rounded-2xl border bg-background p-6 text-center shadow-2xl">
                         <button
                             onClick={() => {
                                 setSubmitSuccess(false);
                                 setSelected([]);
                             }}
-                            className="absolute top-4 right-4 text-slate-500 hover:text-slate-300 transition-colors"
+                            className="absolute top-4 right-4 text-muted-foreground transition-colors hover:text-foreground"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="h-5 w-5" />
                         </button>
 
-                        <div className="w-12 h-12 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto border border-emerald-500/30">
-                            <CheckCircle2 className="w-7 h-7" />
+                        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle2 className="h-7 w-7" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-white">Price Request Submitted!</h3>
-                            <p className="text-xs text-slate-400 mt-1">
+                            <h3 className="text-lg font-bold text-foreground">
+                                Price Request Submitted!
+                            </h3>
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 Your price modification request containing{' '}
-                                <strong className="text-amber-400">{selected.length} items</strong>{' '}
-                                has been routed to commercial management for approval.
+                                <strong className="text-amber-600 dark:text-amber-400">
+                                    {selected.length} items
+                                </strong>{' '}
+                                has been routed to commercial management for
+                                approval.
                             </p>
                         </div>
-                        <div className="p-3 bg-slate-950 rounded-xl border border-slate-800/80 text-xs font-mono text-slate-400">
+                        <div className="rounded-xl border bg-muted p-3 font-mono text-xs text-muted-foreground">
                             Reference ID: {createdReferenceNumber ?? '------'}
                         </div>
                         <button
@@ -813,13 +916,13 @@ export default function PriceRequestCreate({
                                 setSubmitSuccess(false);
                                 setSelected([]);
                             }}
-                            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors"
+                            className="w-full rounded-xl bg-amber-500 py-2.5 text-xs font-bold text-slate-950 transition-colors hover:bg-amber-400"
                         >
                             Create Another Request
                         </button>
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }

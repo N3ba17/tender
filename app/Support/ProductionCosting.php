@@ -155,6 +155,7 @@ class ProductionCosting
             'rate' => $effectiveRate,
             'stored_rate' => $storedRate,
             'waste_pct' => (float) ($resource->waste_pct ?? 0),
+            'constituent_role' => $resource->resource_type === 'material' ? $resource->constituent_role : null,
             'line_cost_per_unit' => $lineCost,
             'latest_rate' => $liveRate,
         ];

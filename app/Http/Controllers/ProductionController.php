@@ -9,9 +9,11 @@ use App\Models\Labor;
 use App\Models\Material;
 use App\Models\Production;
 use App\Support\CodeGenerator;
+use App\Support\MixDesign;
 use App\Support\ProductionCosting;
 use App\Support\ResourceRates;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,17 +21,27 @@ use Inertia\Response;
 class ProductionController extends Controller
 {
     /**
-     * Display a listing of saved production items.
+     * Display a listing of saved production items, optionally filtered to
+     * one type (?type=mix_design|product) for the register view.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $productions = Production::with('resources')
-            ->orderBy('name')
+        $type = $request->query('type');
+        $activeType = in_array($type, Production::TYPES, true) ? $type : 'all';
+
+        $query = Production::with(['resources', 'approver'])->orderBy('name');
+
+        if ($activeType !== 'all') {
+            $query->where('type', $activeType);
+        }
+
+        $productions = $query
             ->get()
             ->map(fn (Production $production): array => $this->serialize($production));
 
         return Inertia::render('productions', [
             'productions' => $productions,
+            'type' => $activeType,
             'materials' => $this->masterPickers('material'),
             'labor' => $this->masterPickers('labor'),
             'equipment' => $this->masterPickers('equipment'),
@@ -42,7 +54,7 @@ class ProductionController extends Controller
      */
     public function show(Production $production): Response
     {
-        $production->load('resources');
+        $production->load(['resources', 'approver']);
 
         return Inertia::render('productions/show', [
             'production' => $this->serialize($production),
@@ -62,9 +74,13 @@ class ProductionController extends Controller
         $snapshots = $this->buildSnapshots($validated['resources'] ?? []);
         unset($validated['resources']);
 
+        $type = $validated['type'] ?? 'product';
+        $this->resolveCementBrand($validated);
+
         $production = Production::create([
             ...$validated,
-            'code' => CodeGenerator::next('PRD', new Production),
+            'type' => $type,
+            'code' => CodeGenerator::next($type === 'mix_design' ? 'MIX' : 'PRD', new Production),
         ]);
 
         $production->resources()->createMany($snapshots);
@@ -83,11 +99,41 @@ class ProductionController extends Controller
         $snapshots = $this->buildSnapshots($validated['resources'] ?? [], $production->id);
         unset($validated['resources']);
 
+        $this->resolveCementBrand($validated);
+
         $production->update($validated);
         $production->resources()->delete();
         $production->resources()->createMany($snapshots);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Production \"{$production->name}\" updated."]);
+
+        return to_route('productions.show', $production);
+    }
+
+    /**
+     * Stamp the designation on a mix design: records who approved it and when.
+     * Approval is a one-click action — there is no review workflow yet.
+     */
+    public function approve(Request $request, Production $production): RedirectResponse
+    {
+        if (! $production->isMixDesign()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Only mix designs can be designated.']);
+
+            return to_route('productions.show', $production);
+        }
+
+        if ($production->approved_at !== null) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => "Mix design \"{$production->code}\" is already designated."]);
+
+            return to_route('productions.show', $production);
+        }
+
+        $production->update([
+            'approved_by' => $request->user()?->id,
+            'approved_at' => now(),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Mix design \"{$production->code}\" designated."]);
 
         return to_route('productions.show', $production);
     }
@@ -154,6 +200,7 @@ class ProductionController extends Controller
                 'no_of_labor' => $type === 'labor' ? (int) ($entry['no_of_labor'] ?? 1) : null,
                 'rate' => $snapshot['rate'],
                 'waste_pct' => $entry['waste_pct'] ?? 0,
+                'constituent_role' => $type === 'material' ? ($entry['constituent_role'] ?? null) : null,
                 'sort_order' => count($snapshots),
             ];
         }
@@ -249,6 +296,7 @@ class ProductionController extends Controller
                 ->map(fn (Production $item): array => [
                     'id' => $item->id,
                     'code' => $item->code,
+                    'type' => $item->type,
                     'name' => $item->name,
                     'uom' => $item->uom,
                     'rate' => ProductionCosting::breakdown($item)['unit_rate'],
@@ -276,6 +324,7 @@ class ProductionController extends Controller
             ->map(fn (Production $item): array => [
                 'id' => $item->id,
                 'code' => $item->code,
+                'type' => $item->type,
                 'name' => $item->name,
                 'uom' => $item->uom,
                 'rate' => ProductionCosting::breakdown($item)['unit_rate'],
@@ -319,20 +368,56 @@ class ProductionController extends Controller
     }
 
     /**
+     * Snapshot the cement brand's material name so the register keeps its
+     * label even if the material is later deleted (same convention as the
+     * code/name snapshots on production_resources).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveCementBrand(array &$validated): void
+    {
+        $materialId = $validated['cement_brand_material_id'] ?? null;
+
+        $validated['cement_brand'] = $materialId !== null
+            ? Material::withTrashed()->find($materialId)?->name
+            : null;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function serialize(Production $production): array
     {
+        $breakdown = ProductionCosting::breakdown($production);
+
         return [
             'id' => $production->id,
             'code' => $production->code,
+            'type' => $production->type,
             'name' => $production->name,
             'description' => $production->description,
             'uom' => $production->uom,
             'status' => $production->status,
+            'firm_name' => $production->firm_name,
+            'grade' => $production->grade,
+            'cement_type' => $production->cement_type,
+            'cement_brand_material_id' => $production->cement_brand_material_id !== null ? (int) $production->cement_brand_material_id : null,
+            'cement_brand' => $production->cement_brand,
+            'trial_no' => $production->trial_no !== null ? (int) $production->trial_no : null,
+            'designation_year' => $production->designation_year !== null ? (int) $production->designation_year : null,
+            'approved_by' => $production->approved_by !== null ? (int) $production->approved_by : null,
+            'approved_by_name' => $production->approver?->name,
+            'approved_at' => $production->approved_at?->toDateString(),
+            'target_strength_mpa' => $production->target_strength_mpa !== null ? (float) $production->target_strength_mpa : null,
+            'slump_mm' => $production->slump_mm !== null ? (float) $production->slump_mm : null,
+            'wc_ratio' => $production->wc_ratio !== null ? (float) $production->wc_ratio : null,
+            'max_wc_ratio' => $production->max_wc_ratio !== null ? (float) $production->max_wc_ratio : null,
+            'density_kg_m3' => $production->density_kg_m3 !== null ? (float) $production->density_kg_m3 : null,
+            'batch_volume' => $production->batch_volume !== null ? (float) $production->batch_volume : null,
             'created_at' => $production->created_at?->toDateString(),
             'updated_at' => $production->updated_at?->toDateString(),
-            ...ProductionCosting::breakdown($production),
+            'mix' => $production->isMixDesign() ? MixDesign::analysis($production, $breakdown) : null,
+            ...$breakdown,
         ];
     }
 }
