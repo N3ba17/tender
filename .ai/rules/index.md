@@ -4,6 +4,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 
 | Applies to | Rule file |
 | --- | --- |
+| app/Console/Commands/** | .ai/rules/commands.md |
 | app/Http/Controllers/MaterialController.php, app/Http/Controllers/EquipmentController.php, app/Http/Controllers/LaborController.php, app/Http/Controllers/ProductionController.php | .ai/rules/controllers.md |
 | resources/js/pages/equipment/**, resources/js/components/equipment/** | .ai/rules/equipment.md |
 | resources/js/pages/labor/**, resources/js/components/labor/** | .ai/rules/labor.md |
