@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('production_resources', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('production_id')->constrained()->cascadeOnDelete()->index();
+            $table->foreignId('production_id')->constrained()->cascadeOnDelete();
             $table->string('resource_type', 20);
             $table->unsignedBigInteger('resource_id')->nullable()->index();
             $table->string('code', 30)->nullable();

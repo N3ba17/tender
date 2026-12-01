@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('material_prices', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('material_id')->constrained()->cascadeOnDelete()->index();
+            $table->foreignId('material_id')->constrained()->cascadeOnDelete();
             $table->decimal('price', 14, 2);
             $table->date('effective_date');
             $table->string('reason', 255);

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('equipment_rates', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('equipment_id')->constrained()->cascadeOnDelete()->index();
+            $table->foreignId('equipment_id')->constrained()->cascadeOnDelete();
             $table->decimal('rate', 14, 2)->nullable();
             $table->date('effective_date');
             $table->string('reason', 255);
